@@ -28,7 +28,6 @@
       min-height: 100vh;
     }
 
-    /* Monochrome B&W Symbol Styling */
     .sym {
       display: inline-flex;
       align-items: center;
@@ -51,9 +50,14 @@
       transition: background 0.15s, color 0.15s;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       background: var(--accent);
       color: var(--accent-inv);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     button.primary {
@@ -61,7 +65,7 @@
       color: var(--accent-inv);
     }
 
-    button.primary:hover {
+    button.primary:hover:not(:disabled) {
       background: #333333;
     }
 
@@ -77,7 +81,7 @@
       color: #111111;
     }
 
-    button.icon-btn:hover {
+    button.icon-btn:hover:not(:disabled) {
       background: #111111;
       color: #ffffff;
     }
@@ -99,6 +103,26 @@
 
     .hidden {
       display: none !important;
+    }
+
+    /* Status Banner for Save/Permission Errors */
+    #status-banner {
+      background: #111111;
+      color: #ffffff;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #status-banner button {
+      border-color: #ffffff;
+      color: #ffffff;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 0.8rem;
     }
 
     /* Auth Screen */
@@ -260,7 +284,7 @@
     }
 
     .workspace {
-      max-width: 1320px;
+      max-width: 1380px;
       margin: 0 auto;
       padding: 22px;
       display: grid;
@@ -299,11 +323,11 @@
       max-width: 440px;
     }
 
-    /* Plant Grid */
+    /* Larger Plant Grid so full image shows without cropping */
     .plant-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 22px;
     }
 
     .plant-card {
@@ -322,17 +346,27 @@
       box-shadow: 4px 4px 0 #111111;
     }
 
-    .plant-card-img {
+    .plant-card-img-wrap {
       width: 100%;
-      height: 175px;
-      object-fit: cover;
+      height: 260px;
       background: var(--surface);
       border-bottom: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
       cursor: pointer;
     }
 
+    .plant-card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
     .plant-card-body {
-      padding: 12px 14px;
+      padding: 14px 16px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -341,7 +375,7 @@
     }
 
     .plant-card-title {
-      font-size: 1.08rem;
+      font-size: 1.15rem;
       font-weight: 700;
     }
 
@@ -349,12 +383,12 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
     }
 
     .meta-tag {
       border: 1px solid #111111;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
@@ -363,10 +397,10 @@
     }
 
     .plant-card-desc {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       color: #333333;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -430,20 +464,20 @@
       border: 2px solid #111111;
       border-radius: 12px;
       width: 100%;
-      max-width: 560px;
-      max-height: 90vh;
+      max-width: 620px;
+      max-height: 92vh;
       overflow-y: auto;
-      padding: 22px;
+      padding: 24px;
       box-shadow: 6px 6px 0 #111111;
     }
 
     .modal-box.detail-modal {
-      max-width: 820px;
+      max-width: 860px;
     }
 
     .detail-layout {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.2fr 1fr;
       gap: 20px;
       align-items: start;
     }
@@ -456,8 +490,8 @@
 
     .detail-img {
       width: 100%;
-      max-height: 400px;
-      object-fit: cover;
+      max-height: 440px;
+      object-fit: contain;
       border: 1.5px solid #111111;
       border-radius: 8px;
       background: var(--surface);
@@ -613,6 +647,12 @@
 </head>
 <body>
 
+  <!-- ERROR / STATUS BANNER -->
+  <div id="status-banner" class="hidden">
+    <span id="status-banner-text"></span>
+    <button type="button" onclick="document.getElementById('status-banner').classList.add('hidden')">Dismiss</button>
+  </div>
+
   <!-- LOADING SPLASH -->
   <div id="loading-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-weight:700;">
     <span class="sym" style="font-size:1.5rem;margin-right:8px;">&#9752;</span> Loading GardenGuide...
@@ -631,16 +671,16 @@
 
       <form id="auth-form">
         <div class="field">
-          <label for="auth-name">Display Name (shown in chat &amp; online list)</label>
-          <input id="auth-name" type="text" placeholder="e.g. Taiya" required />
+          <label for="auth-name">Display Name</label>
+          <input id="auth-name" type="text" required />
         </div>
         <div class="field">
           <label for="auth-email">Email</label>
-          <input id="auth-email" type="email" placeholder="you@example.com" required />
+          <input id="auth-email" type="email" required />
         </div>
         <div class="field">
           <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" placeholder="Minimum 6 characters" required />
+          <input id="auth-password" type="password" required />
         </div>
 
         <label class="checkbox-row">
@@ -704,7 +744,7 @@
           <div class="section-header">
             <div class="search-wrap">
               <span class="sym" style="font-size:1.1rem;">&#8981;</span>
-              <input id="plant-search" type="search" placeholder="Search plants by name, sun, water, or description..." />
+              <input id="plant-search" type="search" aria-label="Search plants" />
             </div>
 
             <div style="display:flex;gap:8px;align-items:center;">
@@ -727,8 +767,14 @@
           </div>
 
           <form id="note-form" style="margin-bottom:18px;display:flex;flex-direction:column;gap:10px;">
-            <input id="note-title" type="text" placeholder="Note title (e.g. Spring Fertilizer Schedule)" required />
-            <textarea id="note-body" rows="3" placeholder="Write your gardening note here..." required></textarea>
+            <div class="field" style="margin-bottom:0;">
+              <label for="note-title">Title</label>
+              <input id="note-title" type="text" required />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="note-body">Note</label>
+              <textarea id="note-body" rows="3" required></textarea>
+            </div>
             <div style="display:flex;justify-content:flex-end;">
               <button type="submit" class="primary"><span class="sym" style="filter:invert(100%);">&#43;</span> Add Note</button>
             </div>
@@ -754,7 +800,7 @@
           <div id="chat-messages" class="chat-box"></div>
 
           <form id="chat-form" class="chat-input-row">
-            <input id="chat-input" type="text" placeholder="Type a message as your display name..." required />
+            <input id="chat-input" type="text" aria-label="Chat message" required />
             <button type="submit" class="primary">Send</button>
           </form>
         </section>
@@ -805,14 +851,15 @@
 
         <div class="field">
           <label for="plant-name">Plant Name</label>
-          <input id="plant-name" type="text" placeholder="e.g. Monstera Deliciosa" required />
+          <input id="plant-name" type="text" required />
         </div>
 
         <div class="field">
-          <label>Plant Photo (Paste Image Link OR Upload File)</label>
-          <input id="plant-photo-url" type="url" placeholder="https://example.com/plant.jpg" style="margin-bottom:6px;" />
+          <label for="plant-photo-url">Plant Photo Link</label>
+          <input id="plant-photo-url" type="url" style="margin-bottom:8px;" />
+          <label for="plant-photo-file">Or Upload Photo From Device</label>
           <input id="plant-photo-file" type="file" accept="image/*" />
-          <img id="plant-photo-preview" class="hidden" style="margin-top:8px;max-height:140px;border:1px solid #111;border-radius:6px;" alt="Preview" />
+          <img id="plant-photo-preview" class="hidden" style="margin-top:8px;max-height:200px;width:100%;object-fit:contain;background:#f7f7f7;border:1px solid #111;border-radius:6px;" alt="Preview" />
         </div>
 
         <div class="field">
@@ -838,19 +885,19 @@
 
         <div class="field">
           <label for="plant-water">Watering Schedule</label>
-          <input id="plant-water" type="text" placeholder="e.g. Every 3 days, keep soil lightly moist" required />
+          <input id="plant-water" type="text" required />
         </div>
 
         <div class="field">
           <label for="plant-desc">Description &amp; Care Notes</label>
-          <textarea id="plant-desc" rows="3" placeholder="Soil type, growth habits, toxicity, or pruning tips..." required></textarea>
+          <textarea id="plant-desc" rows="3" required></textarea>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
           <button id="modal-delete-plant-btn" type="button" class="hidden" title="Move plant to Trash">
             <span class="sym">&#10005;</span> Delete Plant
           </button>
-          <button type="submit" class="primary" style="margin-left:auto;">Save Plant</button>
+          <button type="submit" id="save-plant-submit-btn" class="primary" style="margin-left:auto;">Save Plant</button>
         </div>
       </form>
     </div>
@@ -911,14 +958,10 @@
       onSnapshot,
       query,
       orderBy,
-      serverTimestamp,
       getDocs,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    // =========================================================
-    // 1. FIREBASE CONFIGURATION & INITIALIZATION
-    // =========================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCzjncNp3nOCd7OEJtKgf3fUDLPmLGwahs",
       authDomain: "gardenguide-3ce65.firebaseapp.com",
@@ -931,35 +974,48 @@
 
     const ADMIN_EMAILS = ["taiyaberman4@gmail.com"];
 
-    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
-    const analytics = getAnalytics(app);
+    try { getAnalytics(app); } catch (_) {}
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // App State
     let currentUser = null;
     let isAdmin = false;
-    let addModeActive = false; // When true, card delete symbols hide; only edit symbol remains
+    let addModeActive = false;
     let allPlants = [];
     let allMessages = [];
     let selectedWeather = { value: "Full Sun", symbol: "☀" };
     let uploadedDataUrl = "";
     let presenceInterval = null;
+    let isDeletingChat = false;
+    let unsubscribers = [];
 
     const REACTION_EMOJIS = ["❤️", "👍", "👎", "😢", "🌿", "😂"];
     const FALLBACK_PLANT_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
-        <rect width="400" height="260" fill="#f2f2f2"/>
-        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#111" font-family="sans-serif" font-size="22">☘ GardenGuide Plant</text>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+        <rect width="400" height="300" fill="#f2f2f2"/>
+        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#111" font-family="sans-serif" font-size="22">☘ GardenGuide</text>
       </svg>`
     );
 
-    // DOM Helpers
     const $ = (id) => document.getElementById(id);
 
+    function showBanner(msg) {
+      $("status-banner-text").textContent = msg;
+      $("status-banner").classList.remove("hidden");
+    }
+
+    function handleDbError(action, err) {
+      console.error(action, err);
+      if (err && err.code === "permission-denied") {
+        showBanner(`Database save blocked (${action}): Please publish the Firestore Security Rules in Firebase Console.`);
+      } else {
+        showBanner(`Error (${action}): ${err?.message || err}`);
+      }
+    }
+
     // =========================================================
-    // 2. AUTHENTICATION & "SAVE LOGIN FOR NEXT TIME"
+    // AUTHENTICATION & PERSISTENCE
     // =========================================================
     let isRegisterMode = false;
 
@@ -1027,6 +1083,7 @@
         await deleteDoc(doc(db, "presence", currentUser.uid)).catch(() => {});
       }
       if (presenceInterval) clearInterval(presenceInterval);
+      cleanupListeners();
       await signOut(auth);
     });
 
@@ -1035,6 +1092,7 @@
       if (!user) {
         currentUser = null;
         isAdmin = false;
+        cleanupListeners();
         $("app-screen").classList.add("hidden");
         $("auth-screen").classList.remove("hidden");
         return;
@@ -1047,7 +1105,6 @@
       $("current-user-name").textContent = displayName;
       $("current-user-role").textContent = isAdmin ? "Admin" : "Member";
 
-      // Toggle Admin UI
       $("open-add-plant-btn").classList.toggle("hidden", !isAdmin);
       $("toggle-add-mode-btn").classList.toggle("hidden", !isAdmin);
       $("nav-saved-chats").classList.toggle("hidden", !isAdmin);
@@ -1061,7 +1118,7 @@
     });
 
     // =========================================================
-    // 3. LIVE ONLINE USERS PRESENCE
+    // LIVE ONLINE USERS PRESENCE
     // =========================================================
     function startPresence(user, displayName, adminFlag) {
       const ref = doc(db, "presence", user.uid);
@@ -1071,18 +1128,15 @@
           name: displayName,
           role: adminFlag ? "Admin" : "Member",
           lastSeen: Date.now()
-        }, { merge: true });
+        }, { merge: true }).catch(() => {});
 
       beat();
       if (presenceInterval) clearInterval(presenceInterval);
       presenceInterval = setInterval(beat, 25000);
-      window.addEventListener("beforeunload", () => {
-        deleteDoc(ref).catch(() => {});
-      });
     }
 
     // =========================================================
-    // 4. NAVIGATION TABS
+    // NAVIGATION TABS
     // =========================================================
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1096,7 +1150,7 @@
     });
 
     // =========================================================
-    // 5. PLANTS (ADMIN ADD/EDIT/DELETE + ADD MODE + SEARCH + DETAIL)
+    // PLANTS (ADD / EDIT / DELETE + FULL IMAGE BOXES)
     // =========================================================
     $("toggle-add-mode-btn").addEventListener("click", () => {
       addModeActive = !addModeActive;
@@ -1104,7 +1158,6 @@
       renderPlants();
     });
 
-    // Weather symbol picker
     document.querySelectorAll(".weather-option").forEach((opt) => {
       opt.addEventListener("click", () => {
         document.querySelectorAll(".weather-option").forEach((o) => o.classList.remove("selected"));
@@ -1113,7 +1166,6 @@
       });
     });
 
-    // Compress uploaded image in browser so it fits cleanly in Firestore
     $("plant-photo-file").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1122,13 +1174,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const maxW = 640;
-          const scale = Math.min(1, maxW / img.width);
+          const maxDim = 800;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          uploadedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          uploadedDataUrl = canvas.toDataURL("image/jpeg", 0.78);
           $("plant-photo-preview").src = uploadedDataUrl;
           $("plant-photo-preview").classList.remove("hidden");
         };
@@ -1163,7 +1215,6 @@
           if (match) selectedWeather = { value: o.dataset.value, symbol: o.dataset.symbol };
         });
       } else {
-        // Clicking 'Add' hides card delete symbols so only the neat edit symbol remains
         addModeActive = true;
         $("toggle-add-mode-btn").innerHTML = `<span class="sym">&#43;</span> Add Mode: ON`;
         renderPlants();
@@ -1187,41 +1238,54 @@
       e.preventDefault();
       if (!isAdmin) return;
 
-      const id = $("edit-plant-id").value;
-      const urlVal = $("plant-photo-url").value.trim();
-      const photo = uploadedDataUrl || urlVal || FALLBACK_PLANT_IMG;
+      const btn = $("save-plant-submit-btn");
+      btn.disabled = true;
 
-      const payload = {
-        name: $("plant-name").value.trim(),
-        photo,
-        weather: selectedWeather.value,
-        weatherSymbol: selectedWeather.symbol,
-        water: $("plant-water").value.trim(),
-        description: $("plant-desc").value.trim(),
-        updatedAt: serverTimestamp()
-      };
+      try {
+        const id = $("edit-plant-id").value;
+        const urlVal = $("plant-photo-url").value.trim();
+        const photo = uploadedDataUrl || urlVal || FALLBACK_PLANT_IMG;
 
-      if (id) {
-        await updateDoc(doc(db, "plants", id), payload);
-      } else {
-        payload.createdAt = serverTimestamp();
-        await addDoc(collection(db, "plants"), payload);
+        const payload = {
+          name: $("plant-name").value.trim(),
+          photo,
+          weather: selectedWeather.value,
+          weatherSymbol: selectedWeather.symbol,
+          water: $("plant-water").value.trim(),
+          description: $("plant-desc").value.trim(),
+          updatedAtMs: Date.now()
+        };
+
+        if (id) {
+          await updateDoc(doc(db, "plants", id), payload);
+        } else {
+          payload.createdAtMs = Date.now();
+          await addDoc(collection(db, "plants"), payload);
+        }
+
+        $("plant-form-modal").classList.add("hidden");
+      } catch (err) {
+        handleDbError("Saving plant", err);
+      } finally {
+        btn.disabled = false;
       }
-
-      $("plant-form-modal").classList.add("hidden");
     });
 
     async function movePlantToTrash(plant) {
       if (!isAdmin) return;
-      await addDoc(collection(db, "trash"), {
-        itemType: "Plant",
-        title: plant.name,
-        summary: `${plant.weather} • Water: ${plant.water}`,
-        originalData: plant,
-        deletedBy: currentUser.displayName || currentUser.email,
-        deletedAt: serverTimestamp()
-      });
-      await deleteDoc(doc(db, "plants", plant.id));
+      try {
+        await addDoc(collection(db, "trash"), {
+          itemType: "Plant",
+          title: plant.name,
+          summary: `${plant.weather} • Water: ${plant.water}`,
+          originalData: plant,
+          deletedBy: currentUser.displayName || currentUser.email,
+          deletedAtMs: Date.now()
+        });
+        await deleteDoc(doc(db, "plants", plant.id));
+      } catch (err) {
+        handleDbError("Deleting plant", err);
+      }
     }
 
     $("modal-delete-plant-btn").addEventListener("click", async () => {
@@ -1266,7 +1330,6 @@
         const card = document.createElement("div");
         card.className = "plant-card";
 
-        // Admin neat B&W symbol controls (Delete hides when Add Mode is active)
         if (isAdmin) {
           const actions = document.createElement("div");
           actions.className = "card-actions";
@@ -1296,12 +1359,16 @@
           card.appendChild(actions);
         }
 
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "plant-card-img-wrap";
+        imgWrap.addEventListener("click", () => openPlantDetail(plant));
+
         const img = document.createElement("img");
         img.className = "plant-card-img";
         img.src = plant.photo || FALLBACK_PLANT_IMG;
         img.alt = plant.name;
         img.onerror = () => { img.src = FALLBACK_PLANT_IMG; };
-        img.addEventListener("click", () => openPlantDetail(plant));
+        imgWrap.appendChild(img);
 
         const body = document.createElement("div");
         body.className = "plant-card-body";
@@ -1315,14 +1382,14 @@
           <div class="plant-card-desc">${escapeHtml(plant.description)}</div>
         `;
 
-        card.appendChild(img);
+        card.appendChild(imgWrap);
         card.appendChild(body);
         grid.appendChild(card);
       });
     }
 
     // =========================================================
-    // 6. NOTES SECTION
+    // NOTES SECTION
     // =========================================================
     $("note-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1330,22 +1397,27 @@
       const body = $("note-body").value.trim();
       if (!title || !body) return;
 
-      await addDoc(collection(db, "notes"), {
-        title,
-        body,
-        authorName: currentUser.displayName || "Gardener",
-        authorUid: currentUser.uid,
-        createdAt: serverTimestamp()
-      });
+      $("note-title").value = "";
+      $("note-body").value = "";
 
-      $("note-form").reset();
+      try {
+        await addDoc(collection(db, "notes"), {
+          title,
+          body,
+          authorName: currentUser.displayName || "Gardener",
+          authorUid: currentUser.uid,
+          createdAtMs: Date.now()
+        });
+      } catch (err) {
+        handleDbError("Saving note", err);
+      }
     });
 
     function renderNotes(notes) {
       const container = $("notes-list");
       container.innerHTML = "";
       if (!notes.length) {
-        container.innerHTML = `<div class="empty-state">No notes yet. Add one above.</div>`;
+        container.innerHTML = `<div class="empty-state">No notes yet.</div>`;
         return;
       }
 
@@ -1365,15 +1437,19 @@
         delBtn.title = "Delete note";
         delBtn.innerHTML = `<span class="sym">&#10005;</span>`;
         delBtn.addEventListener("click", async () => {
-          await addDoc(collection(db, "trash"), {
-            itemType: "Note",
-            title: note.title,
-            summary: note.body,
-            originalData: note,
-            deletedBy: currentUser.displayName || "User",
-            deletedAt: serverTimestamp()
-          });
-          await deleteDoc(doc(db, "notes", note.id));
+          try {
+            await addDoc(collection(db, "trash"), {
+              itemType: "Note",
+              title: note.title,
+              summary: note.body,
+              originalData: note,
+              deletedBy: currentUser.displayName || "User",
+              deletedAtMs: Date.now()
+            });
+            await deleteDoc(doc(db, "notes", note.id));
+          } catch (err) {
+            handleDbError("Deleting note", err);
+          }
         });
 
         row.appendChild(delBtn);
@@ -1382,41 +1458,52 @@
     }
 
     // =========================================================
-    // 7. LIVE CHAT, POP-UP EMOJI REACTIONS, SAVE & DELETE CHAT
+    // LIVE CHAT (CLEARS INPUT IMMEDIATELY + SINGLE CLEAN DELETE)
     // =========================================================
     $("chat-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const text = $("chat-input").value.trim();
+      const input = $("chat-input");
+      const text = input.value.trim();
       if (!text) return;
 
-      await addDoc(collection(db, "chatMessages"), {
-        text,
-        senderName: currentUser.displayName || "Gardener",
-        senderUid: currentUser.uid,
-        reactions: {},
-        createdAt: serverTimestamp()
-      });
+      // Clear typing bar immediately
+      input.value = "";
+      input.focus();
 
-      $("chat-input").value = "";
+      try {
+        await addDoc(collection(db, "chatMessages"), {
+          text,
+          senderName: currentUser.displayName || "Gardener",
+          senderUid: currentUser.uid,
+          reactions: {},
+          createdAtMs: Date.now()
+        });
+      } catch (err) {
+        handleDbError("Sending chat message", err);
+      }
     });
 
     async function toggleReaction(msg, emoji) {
-      const reactions = { ...(msg.reactions || {}) };
-      const users = new Set(reactions[emoji] || []);
-      if (users.has(currentUser.uid)) {
-        users.delete(currentUser.uid);
-      } else {
-        users.add(currentUser.uid);
+      try {
+        const reactions = { ...(msg.reactions || {}) };
+        const users = new Set(reactions[emoji] || []);
+        if (users.has(currentUser.uid)) {
+          users.delete(currentUser.uid);
+        } else {
+          users.add(currentUser.uid);
+        }
+        reactions[emoji] = Array.from(users);
+        await updateDoc(doc(db, "chatMessages", msg.id), { reactions });
+      } catch (err) {
+        handleDbError("Adding reaction", err);
       }
-      reactions[emoji] = Array.from(users);
-      await updateDoc(doc(db, "chatMessages", msg.id), { reactions });
     }
 
     function renderChat() {
       const box = $("chat-messages");
       box.innerHTML = "";
       if (!allMessages.length) {
-        box.innerHTML = `<div class="empty-state">No messages yet. Say hello!</div>`;
+        box.innerHTML = `<div class="empty-state">No messages yet.</div>`;
         return;
       }
 
@@ -1424,7 +1511,8 @@
         const el = document.createElement("div");
         el.className = "chat-msg";
 
-        const timeStr = msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
+        const ts = msg.createdAtMs ? new Date(msg.createdAtMs) : null;
+        const timeStr = ts ? ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
         el.innerHTML = `
           <div class="chat-msg-head">
@@ -1483,35 +1571,63 @@
 
     $("save-chat-btn").addEventListener("click", async () => {
       if (!allMessages.length) return;
-      const transcript = allMessages.map((m) => `${m.senderName}: ${m.text}`).join("\n");
-      await addDoc(collection(db, "savedChats"), {
-        savedBy: currentUser.displayName || "User",
-        messageCount: allMessages.length,
-        transcript,
-        savedAt: serverTimestamp()
-      });
-      alert("Chat transcript saved to Admin Saved Chats.");
+      try {
+        const transcript = allMessages.map((m) => `${m.senderName}: ${m.text}`).join("\n");
+        await addDoc(collection(db, "savedChats"), {
+          savedBy: currentUser.displayName || "User",
+          messageCount: allMessages.length,
+          transcript,
+          savedAtMs: Date.now()
+        });
+        showBanner("Chat saved to Admin Saved Chats.");
+      } catch (err) {
+        handleDbError("Saving chat", err);
+      }
     });
 
+    // Delete Chat: locks button so it only sends to Trash once and removes all messages from chat view
     $("delete-chat-btn").addEventListener("click", async () => {
-      if (!allMessages.length) return;
-      const transcript = allMessages.map((m) => `${m.senderName}: ${m.text}`).join("\n");
-      await addDoc(collection(db, "trash"), {
-        itemType: "Chat Log",
-        title: `Chat Session (${allMessages.length} messages)`,
-        summary: transcript,
-        deletedBy: currentUser.displayName || "User",
-        deletedAt: serverTimestamp()
-      });
+      if (isDeletingChat || !allMessages.length) return;
+      isDeletingChat = true;
+      const delBtn = $("delete-chat-btn");
+      delBtn.disabled = true;
 
-      const snap = await getDocs(collection(db, "chatMessages"));
-      const batch = writeBatch(db);
-      snap.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
+      try {
+        const snap = await getDocs(collection(db, "chatMessages"));
+        if (snap.empty) {
+          allMessages = [];
+          renderChat();
+          return;
+        }
+
+        const currentMsgs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        currentMsgs.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+        const transcript = currentMsgs.map((m) => `${m.senderName}: ${m.text}`).join("\n");
+
+        await addDoc(collection(db, "trash"), {
+          itemType: "Chat Log",
+          title: `Chat Session (${currentMsgs.length} messages)`,
+          summary: transcript,
+          deletedBy: currentUser.displayName || "User",
+          deletedAtMs: Date.now()
+        });
+
+        const batch = writeBatch(db);
+        snap.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+
+        allMessages = [];
+        renderChat();
+      } catch (err) {
+        handleDbError("Deleting chat", err);
+      } finally {
+        isDeletingChat = false;
+        delBtn.disabled = false;
+      }
     });
 
     // =========================================================
-    // 8. TRASH / HISTORY & ADMIN SAVED CHATS
+    // TRASH / HISTORY & ADMIN SAVED CHATS
     // =========================================================
     function renderTrash(items) {
       const container = $("trash-list");
@@ -1543,11 +1659,15 @@
             restoreBtn.title = "Restore item";
             restoreBtn.innerHTML = `<span class="sym">&#8634;</span> Restore`;
             restoreBtn.addEventListener("click", async () => {
-              const targetCol = item.itemType === "Plant" ? "plants" : "notes";
-              const data = { ...(item.originalData || {}) };
-              delete data.id;
-              await addDoc(collection(db, targetCol), data);
-              await deleteDoc(doc(db, "trash", item.id));
+              try {
+                const targetCol = item.itemType === "Plant" ? "plants" : "notes";
+                const data = { ...(item.originalData || {}) };
+                delete data.id;
+                await addDoc(collection(db, targetCol), data);
+                await deleteDoc(doc(db, "trash", item.id));
+              } catch (err) {
+                handleDbError("Restoring item", err);
+              }
             });
             btns.appendChild(restoreBtn);
           }
@@ -1557,7 +1677,11 @@
           permDelBtn.title = "Delete permanently";
           permDelBtn.innerHTML = `<span class="sym">&#10005;</span>`;
           permDelBtn.addEventListener("click", async () => {
-            await deleteDoc(doc(db, "trash", item.id));
+            try {
+              await deleteDoc(doc(db, "trash", item.id));
+            } catch (err) {
+              handleDbError("Deleting trash item", err);
+            }
           });
           btns.appendChild(permDelBtn);
           card.appendChild(btns);
@@ -1569,10 +1693,14 @@
 
     $("empty-trash-btn").addEventListener("click", async () => {
       if (!isAdmin) return;
-      const snap = await getDocs(collection(db, "trash"));
-      const batch = writeBatch(db);
-      snap.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
+      try {
+        const snap = await getDocs(collection(db, "trash"));
+        const batch = writeBatch(db);
+        snap.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      } catch (err) {
+        handleDbError("Clearing history", err);
+      }
     });
 
     function renderSavedChats(chats) {
@@ -1600,55 +1728,106 @@
     }
 
     // =========================================================
-    // 9. REALTIME FIRESTORE LISTENERS
+    // REALTIME FIRESTORE LISTENERS
     // =========================================================
-    let listenersStarted = false;
+    function cleanupListeners() {
+      unsubscribers.forEach((fn) => { try { fn(); } catch (_) {} });
+      unsubscribers = [];
+    }
+
     function initRealtimeListeners() {
-      if (listenersStarted) return;
-      listenersStarted = true;
+      cleanupListeners();
 
-      onSnapshot(query(collection(db, "plants"), orderBy("name")), (snap) => {
-        allPlants = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderPlants();
-      });
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, "plants"),
+          (snap) => {
+            allPlants = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+            renderPlants();
+          },
+          (err) => handleDbError("Loading plants", err)
+        )
+      );
 
-      onSnapshot(query(collection(db, "notes"), orderBy("createdAt", "desc")), (snap) => {
-        renderNotes(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      });
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, "notes"),
+          (snap) => {
+            const notes = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            renderNotes(notes);
+          },
+          (err) => handleDbError("Loading notes", err)
+        )
+      );
 
-      onSnapshot(query(collection(db, "chatMessages"), orderBy("createdAt", "asc")), (snap) => {
-        allMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderChat();
-      });
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, "chatMessages"),
+          (snap) => {
+            allMessages = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+            renderChat();
+          },
+          (err) => handleDbError("Loading chat", err)
+        )
+      );
 
-      onSnapshot(query(collection(db, "trash"), orderBy("deletedAt", "desc")), (snap) => {
-        renderTrash(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      });
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, "trash"),
+          (snap) => {
+            const items = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (b.deletedAtMs || 0) - (a.deletedAtMs || 0));
+            renderTrash(items);
+          },
+          (err) => handleDbError("Loading history", err)
+        )
+      );
 
-      onSnapshot(collection(db, "presence"), (snap) => {
-        const now = Date.now();
-        const active = snap.docs
-          .map((d) => d.data())
-          .filter((u) => now - (u.lastSeen || 0) < 65000);
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, "presence"),
+          (snap) => {
+            const now = Date.now();
+            const active = snap.docs
+              .map((d) => d.data())
+              .filter((u) => now - (u.lastSeen || 0) < 65000);
 
-        $("online-count").textContent = active.length;
-        const list = $("online-users-list");
-        list.innerHTML = active
-          .map(
-            (u) => `
-            <div class="online-user-item">
-              <span><span class="online-dot"></span>${escapeHtml(u.name || "User")}</span>
-              <span class="role-badge">${escapeHtml(u.role || "Member")}</span>
-            </div>
-          `
-          )
-          .join("");
-      });
+            $("online-count").textContent = active.length;
+            $("online-users-list").innerHTML = active
+              .map(
+                (u) => `
+                <div class="online-user-item">
+                  <span><span class="online-dot"></span>${escapeHtml(u.name || "User")}</span>
+                  <span class="role-badge">${escapeHtml(u.role || "Member")}</span>
+                </div>
+              `
+              )
+              .join("");
+          },
+          () => {}
+        )
+      );
 
       if (isAdmin) {
-        onSnapshot(query(collection(db, "savedChats"), orderBy("savedAt", "desc")), (snap) => {
-          renderSavedChats(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        });
+        unsubscribers.push(
+          onSnapshot(
+            collection(db, "savedChats"),
+            (snap) => {
+              const chats = snap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.savedAtMs || 0) - (a.savedAtMs || 0));
+              renderSavedChats(chats);
+            },
+            (err) => handleDbError("Loading saved chats", err)
+          )
+        );
       }
     }
 
