@@ -81,6 +81,12 @@
       color: #111111;
     }
 
+    button.icon-btn.sm {
+      width: 26px;
+      height: 26px;
+      font-size: 0.85rem;
+    }
+
     button.icon-btn:hover:not(:disabled) {
       background: #111111;
       color: #ffffff;
@@ -105,7 +111,7 @@
       display: none !important;
     }
 
-    /* Status Banner for Save/Permission Errors */
+    /* Status Banner */
     #status-banner {
       background: #111111;
       color: #ffffff;
@@ -323,7 +329,7 @@
       max-width: 440px;
     }
 
-    /* Larger Plant Grid so full image shows without cropping */
+    /* Plant Grid */
     .plant-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -366,7 +372,7 @@
     }
 
     .plant-card-body {
-      padding: 14px 16px;
+      padding: 14px 16px 10px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -403,6 +409,47 @@
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Last Watered & Reminder Strip (Editable by all users) */
+    .water-tracker {
+      border-top: 1.5px solid #e0e0e0;
+      padding: 10px 16px 12px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .water-tracker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .water-reminder {
+      font-size: 0.82rem;
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid #111111;
+      background: #ffffff;
+      color: #111111;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.35;
+    }
+
+    .water-reminder.due {
+      background: #111111;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .water-reminder.due .sym {
+      filter: grayscale(100%) invert(100%);
     }
 
     .card-actions {
@@ -903,6 +950,27 @@
     </div>
   </div>
 
+  <!-- MODAL: EDIT LAST WATERED DATE (ALL SIGNED-IN USERS) -->
+  <div id="water-date-modal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="section-header">
+        <h3 id="water-modal-title">Update Last Watered</h3>
+        <button id="close-water-modal-btn" class="icon-btn" type="button" title="Close">&#10005;</button>
+      </div>
+      <form id="water-date-form" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="water-plant-id" />
+        <div class="field">
+          <label for="water-date-input">Date Watered</label>
+          <input id="water-date-input" type="date" required />
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;">
+          <button id="clear-water-date-btn" type="button">Clear Date</button>
+          <button type="submit" class="primary">Save Date</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: PLANT DETAIL VIEW -->
   <div id="plant-detail-modal" class="modal-backdrop hidden">
     <div class="modal-box detail-modal">
@@ -920,6 +988,10 @@
           <div>
             <strong>Water Schedule:</strong>
             <p id="detail-water" style="margin-top:4px;font-size:0.95rem;"></p>
+          </div>
+          <div>
+            <strong>Last Watered:</strong>
+            <div id="detail-last-watered" style="margin-top:4px;"></div>
           </div>
           <div>
             <strong>Description:</strong>
@@ -956,8 +1028,6 @@
       updateDoc,
       deleteDoc,
       onSnapshot,
-      query,
-      orderBy,
       getDocs,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
@@ -1008,11 +1078,98 @@
     function handleDbError(action, err) {
       console.error(action, err);
       if (err && err.code === "permission-denied") {
-        showBanner(`Database save blocked (${action}): Please publish the Firestore Security Rules in Firebase Console.`);
+        showBanner(`Database save blocked (${action}): Please publish the updated Firestore Security Rules in Firebase Console.`);
       } else {
         showBanner(`Error (${action}): ${err?.message || err}`);
       }
     }
+
+    // =========================================================
+    // WATERING DATE & REMINDER HELPERS
+    // =========================================================
+    function extractScheduleDays(waterText) {
+      const match = String(waterText || "").match(/(\d+)/);
+      return match ? Math.max(1, parseInt(match[1], 10)) : 5;
+    }
+
+    function formatShortDate(isoDateStr) {
+      if (!isoDateStr) return "Not set";
+      const parts = isoDateStr.split("-");
+      if (parts.length !== 3) return isoDateStr;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return isoDateStr;
+      return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function computeWaterReminder(plant) {
+      if (!plant.lastWatered) return null;
+      const parts = plant.lastWatered.split("-");
+      if (parts.length !== 3) return null;
+
+      const wateredDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const diffMs = today.getTime() - wateredDate.getTime();
+      const daysElapsed = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const targetDays = extractScheduleDays(plant.water);
+
+      if (daysElapsed >= targetDays) {
+        return {
+          due: true,
+          text: `Reminder: Check the soil! It's been ${daysElapsed} ${daysElapsed === 1 ? "day" : "days"}.`
+        };
+      }
+
+      const remaining = targetDays - Math.max(0, daysElapsed);
+      return {
+        due: false,
+        text: `Next soil check in ${remaining} ${remaining === 1 ? "day" : "days"} (${targetDays}-day schedule).`
+      };
+    }
+
+    function openWaterDateModal(plant) {
+      $("water-modal-title").textContent = `Last Watered — ${plant.name}`;
+      $("water-plant-id").value = plant.id;
+      const todayIso = new Date().toISOString().split("T")[0];
+      $("water-date-input").value = plant.lastWatered || todayIso;
+      $("water-date-modal").classList.remove("hidden");
+    }
+
+    $("close-water-modal-btn").addEventListener("click", () => {
+      $("water-date-modal").classList.add("hidden");
+    });
+
+    $("water-date-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const plantId = $("water-plant-id").value;
+      const dateVal = $("water-date-input").value;
+      if (!plantId || !dateVal) return;
+
+      try {
+        await updateDoc(doc(db, "plants", plantId), {
+          lastWatered: dateVal,
+          lastWateredBy: currentUser.displayName || "Member"
+        });
+        $("water-date-modal").classList.add("hidden");
+      } catch (err) {
+        handleDbError("Updating last watered date", err);
+      }
+    });
+
+    $("clear-water-date-btn").addEventListener("click", async () => {
+      const plantId = $("water-plant-id").value;
+      if (!plantId) return;
+      try {
+        await updateDoc(doc(db, "plants", plantId), {
+          lastWatered: "",
+          lastWateredBy: ""
+        });
+        $("water-date-modal").classList.add("hidden");
+      } catch (err) {
+        handleDbError("Clearing last watered date", err);
+      }
+    });
 
     // =========================================================
     // AUTHENTICATION & PERSISTENCE
@@ -1150,7 +1307,7 @@
     });
 
     // =========================================================
-    // PLANTS (ADD / EDIT / DELETE + FULL IMAGE BOXES)
+    // PLANTS (ADD / EDIT / DELETE + LAST WATERED + REMINDER)
     // =========================================================
     $("toggle-add-mode-btn").addEventListener("click", () => {
       addModeActive = !addModeActive;
@@ -1260,6 +1417,7 @@
           await updateDoc(doc(db, "plants", id), payload);
         } else {
           payload.createdAtMs = Date.now();
+          payload.lastWatered = "";
           await addDoc(collection(db, "plants"), payload);
         }
 
@@ -1303,6 +1461,36 @@
       $("detail-weather").innerHTML = `<span class="sym">${plant.weatherSymbol || "☀"}</span> ${plant.weather}`;
       $("detail-water").textContent = plant.water;
       $("detail-desc").textContent = plant.description;
+
+      const lastWrap = $("detail-last-watered");
+      lastWrap.innerHTML = "";
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.gap = "8px";
+      row.innerHTML = `<span>Last watered - <strong>${escapeHtml(formatShortDate(plant.lastWatered))}</strong></span>`;
+
+      const editWaterBtn = document.createElement("button");
+      editWaterBtn.type = "button";
+      editWaterBtn.className = "icon-btn sm";
+      editWaterBtn.title = "Edit last watered date";
+      editWaterBtn.innerHTML = `<span class="sym">&#9998;</span>`;
+      editWaterBtn.addEventListener("click", () => {
+        $("plant-detail-modal").classList.add("hidden");
+        openWaterDateModal(plant);
+      });
+      row.appendChild(editWaterBtn);
+      lastWrap.appendChild(row);
+
+      const reminder = computeWaterReminder(plant);
+      if (reminder) {
+        const remBox = document.createElement("div");
+        remBox.className = "water-reminder" + (reminder.due ? " due" : "");
+        remBox.style.marginTop = "8px";
+        remBox.innerHTML = `<span class="sym">&#9730;</span> <span>${escapeHtml(reminder.text)}</span>`;
+        lastWrap.appendChild(remBox);
+      }
+
       $("plant-detail-modal").classList.remove("hidden");
     }
 
@@ -1382,8 +1570,37 @@
           <div class="plant-card-desc">${escapeHtml(plant.description)}</div>
         `;
 
+        // Last Watered + Automatic Soil Check Reminder Footer (All users can edit)
+        const tracker = document.createElement("div");
+        tracker.className = "water-tracker";
+
+        const trackerRow = document.createElement("div");
+        trackerRow.className = "water-tracker-row";
+        trackerRow.innerHTML = `<span>Last watered - <strong>${escapeHtml(formatShortDate(plant.lastWatered))}</strong></span>`;
+
+        const waterEditBtn = document.createElement("button");
+        waterEditBtn.type = "button";
+        waterEditBtn.className = "icon-btn sm";
+        waterEditBtn.title = "Edit last watered date";
+        waterEditBtn.innerHTML = `<span class="sym">&#9998;</span>`;
+        waterEditBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openWaterDateModal(plant);
+        });
+        trackerRow.appendChild(waterEditBtn);
+        tracker.appendChild(trackerRow);
+
+        const reminder = computeWaterReminder(plant);
+        if (reminder) {
+          const remDiv = document.createElement("div");
+          remDiv.className = "water-reminder" + (reminder.due ? " due" : "");
+          remDiv.innerHTML = `<span class="sym">&#9730;</span> <span>${escapeHtml(reminder.text)}</span>`;
+          tracker.appendChild(remDiv);
+        }
+
         card.appendChild(imgWrap);
         card.appendChild(body);
+        card.appendChild(tracker);
         grid.appendChild(card);
       });
     }
@@ -1458,7 +1675,7 @@
     }
 
     // =========================================================
-    // LIVE CHAT (CLEARS INPUT IMMEDIATELY + SINGLE CLEAN DELETE)
+    // LIVE CHAT
     // =========================================================
     $("chat-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1466,7 +1683,6 @@
       const text = input.value.trim();
       if (!text) return;
 
-      // Clear typing bar immediately
       input.value = "";
       input.focus();
 
@@ -1585,7 +1801,6 @@
       }
     });
 
-    // Delete Chat: locks button so it only sends to Trash once and removes all messages from chat view
     $("delete-chat-btn").addEventListener("click", async () => {
       if (isDeletingChat || !allMessages.length) return;
       isDeletingChat = true;
