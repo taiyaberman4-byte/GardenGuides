@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GardenGuide</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f7f7;
+      --border: #111111;
+      --muted: #666666;
+      --text: #111111;
+      --accent: #111111;
+      --accent-inv: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Monochrome B&W Symbol Styling */
+    .sym {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: grayscale(100%) contrast(150%);
+      font-style: normal;
+      line-height: 1;
+      user-select: none;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    button:hover {
+      background: var(--accent);
+      color: var(--accent-inv);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-inv);
+    }
+
+    button.primary:hover {
+      background: #333333;
+    }
+
+    button.icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      background: #ffffff;
+      color: #111111;
+    }
+
+    button.icon-btn:hover {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: #111111;
+      font-size: 0.95rem;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid #111111;
+      outline-offset: 1px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Auth Screen */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--surface);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 6px 6px 0 #111111;
+    }
+
+    .auth-card h1 {
+      font-size: 1.7rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .auth-card p.sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .auth-tabs button {
+      flex: 1;
+    }
+
+    .auth-tabs button.active {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 16px;
+      font-size: 0.9rem;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #111111;
+    }
+
+    .divider {
+      text-align: center;
+      margin: 14px 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .error-msg {
+      color: #000000;
+      background: #eeeeee;
+      border: 1px solid #111111;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+
+    /* Main App Layout */
+    header {
+      border-bottom: 2px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+    }
+
+    .nav-btn.active {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .nav-btn.active .sym {
+      filter: grayscale(100%) invert(100%);
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      border: 1.5px solid #111111;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .role-badge {
+      background: #111111;
+      color: #ffffff;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .workspace {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 22px;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      background: #ffffff;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 440px;
+    }
+
+    /* Plant Grid */
+    .plant-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .plant-card {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.12s, box-shadow 0.12s;
+      position: relative;
+    }
+
+    .plant-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 4px 4px 0 #111111;
+    }
+
+    .plant-card-img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+      cursor: pointer;
+    }
+
+    .plant-card-body {
+      padding: 12px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .plant-card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .plant-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    .meta-tag {
+      border: 1px solid #111111;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+    }
+
+    .plant-card-desc {
+      font-size: 0.86rem;
+      color: #333333;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    /* Weather Symbol Selector */
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+
+    .weather-option {
+      border: 1.5px solid #111111;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      background: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .weather-option.selected {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .weather-option .sym {
+      font-size: 1.35rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .weather-option.selected .sym {
+      filter: grayscale(100%) invert(100%);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border: 2px solid #111111;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 6px 6px 0 #111111;
+    }
+
+    .modal-box.detail-modal {
+      max-width: 820px;
+    }
+
+    .detail-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 700px) {
+      .detail-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .detail-img {
+      width: 100%;
+      max-height: 400px;
+      object-fit: cover;
+      border: 1.5px solid #111111;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    /* Chat */
+    .chat-box {
+      border: 1.5px solid #111111;
+      border-radius: 8px;
+      height: 410px;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .chat-msg {
+      background: #ffffff;
+      border: 1.5px solid #111111;
+      border-radius: 8px;
+      padding: 10px 12px;
+      position: relative;
+    }
+
+    .chat-msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+    }
+
+    .chat-sender {
+      font-weight: 700;
+    }
+
+    .chat-time {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .chat-text {
+      font-size: 0.94rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .reaction-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .reaction-chip {
+      border: 1px solid #111111;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.8rem;
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .reaction-chip.reacted {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .react-trigger {
+      padding: 2px 8px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+    }
+
+    .emoji-popover {
+      display: inline-flex;
+      gap: 4px;
+      background: #ffffff;
+      border: 1.5px solid #111111;
+      border-radius: 999px;
+      padding: 3px 8px;
+      box-shadow: 3px 3px 0 #111111;
+    }
+
+    .emoji-popover button {
+      border: none;
+      padding: 2px 5px;
+      font-size: 1rem;
+      background: transparent;
+    }
+
+    .emoji-popover button:hover {
+      background: #eeeeee;
+      color: #111111;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Notes & Trash Lists */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-card {
+      border: 1.5px solid #111111;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    /* Online Users Sidebar */
+    .online-user-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 0.9rem;
+    }
+
+    .online-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #111111;
+      margin-right: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 16px;
+      border: 1.5px dashed #999999;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADING SPLASH -->
+  <div id="loading-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-weight:700;">
+    <span class="sym" style="font-size:1.5rem;margin-right:8px;">&#9752;</span> Loading GardenGuide...
+  </div>
+
+  <!-- AUTHENTICATION SCREEN -->
+  <div id="auth-screen" class="hidden">
+    <div class="auth-card">
+      <h1><span class="sym">&#9752;</span> GardenGuide</h1>
+      <p class="sub">Sign in with your display name to explore plants, notes, and live chat.</p>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="active" type="button">Log In</button>
+        <button id="tab-register" type="button">Create Account</button>
+      </div>
+
+      <form id="auth-form">
+        <div class="field">
+          <label for="auth-name">Display Name (shown in chat &amp; online list)</label>
+          <input id="auth-name" type="text" placeholder="e.g. Taiya" required />
+        </div>
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="Minimum 6 characters" required />
+        </div>
+
+        <label class="checkbox-row">
+          <input id="save-login-checkbox" type="checkbox" checked />
+          <span>Save login for next time</span>
+        </label>
+
+        <button id="auth-submit-btn" class="primary" type="submit" style="width:100%;">Log In</button>
+      </form>
+
+      <div class="divider">— OR —</div>
+
+      <button id="google-login-btn" type="button" style="width:100%;">
+        <span class="sym">&#9673;</span> Continue with Google
+      </button>
+
+      <div id="auth-error" class="error-msg hidden"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div id="app-screen" class="hidden">
+    <header>
+      <div class="brand">
+        <span class="sym">&#9752;</span> GardenGuide
+      </div>
+
+      <nav class="nav-bar">
+        <button class="nav-btn active" data-view="plants">
+          <span class="sym">&#9880;</span> Plants
+        </button>
+        <button class="nav-btn" data-view="notes">
+          <span class="sym">&#9998;</span> Notes
+        </button>
+        <button class="nav-btn" data-view="chat">
+          <span class="sym">&#9993;</span> Chat
+        </button>
+        <button class="nav-btn" data-view="trash">
+          <span class="sym">&#9851;</span> Trash / History
+        </button>
+        <button id="nav-saved-chats" class="nav-btn hidden" data-view="saved-chats">
+          <span class="sym">&#9733;</span> Saved Chats
+        </button>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="user-pill">
+          <span id="current-user-name">User</span>
+          <span id="current-user-role" class="role-badge">Member</span>
+        </div>
+        <button id="logout-btn" title="Sign out">
+          <span class="sym">&#9099;</span> Out
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main>
+        <!-- VIEW 1: PLANTS -->
+        <section id="view-plants" class="panel">
+          <div class="section-header">
+            <div class="search-wrap">
+              <span class="sym" style="font-size:1.1rem;">&#8981;</span>
+              <input id="plant-search" type="search" placeholder="Search plants by name, sun, water, or description..." />
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="toggle-add-mode-btn" class="hidden" title="Toggle Add Mode (hides delete buttons)">
+                <span class="sym">&#43;</span> Add Mode: OFF
+              </button>
+              <button id="open-add-plant-btn" class="primary hidden">
+                <span class="sym" style="filter:invert(100%);">&#43;</span> Add Plant
+              </button>
+            </div>
+          </div>
+
+          <div id="plants-grid" class="plant-grid"></div>
+        </section>
+
+        <!-- VIEW 2: NOTES -->
+        <section id="view-notes" class="panel hidden">
+          <div class="section-header">
+            <h2><span class="sym">&#9998;</span> Garden Notes</h2>
+          </div>
+
+          <form id="note-form" style="margin-bottom:18px;display:flex;flex-direction:column;gap:10px;">
+            <input id="note-title" type="text" placeholder="Note title (e.g. Spring Fertilizer Schedule)" required />
+            <textarea id="note-body" rows="3" placeholder="Write your gardening note here..." required></textarea>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="primary"><span class="sym" style="filter:invert(100%);">&#43;</span> Add Note</button>
+            </div>
+          </form>
+
+          <div id="notes-list" class="item-list"></div>
+        </section>
+
+        <!-- VIEW 3: CHAT -->
+        <section id="view-chat" class="panel hidden">
+          <div class="section-header">
+            <h2><span class="sym">&#9993;</span> Live Garden Chat</h2>
+            <div style="display:flex;gap:8px;">
+              <button id="save-chat-btn" title="Save current chat transcript">
+                <span class="sym">&#9733;</span> Save Chat
+              </button>
+              <button id="delete-chat-btn" title="Move chat messages to Trash">
+                <span class="sym">&#10005;</span> Delete Chat
+              </button>
+            </div>
+          </div>
+
+          <div id="chat-messages" class="chat-box"></div>
+
+          <form id="chat-form" class="chat-input-row">
+            <input id="chat-input" type="text" placeholder="Type a message as your display name..." required />
+            <button type="submit" class="primary">Send</button>
+          </form>
+        </section>
+
+        <!-- VIEW 4: TRASH / HISTORY -->
+        <section id="view-trash" class="panel hidden">
+          <div class="section-header">
+            <h2><span class="sym">&#9851;</span> Trash &amp; Deleted History</h2>
+            <button id="empty-trash-btn" class="hidden" title="Permanently clear all trash">
+              <span class="sym">&#10005;</span> Clear All History
+            </button>
+          </div>
+          <p style="font-size:0.88rem;color:var(--muted);margin-bottom:14px;">
+            Deleted plants, notes, and chat logs appear here. Admins can restore items or delete them permanently.
+          </p>
+          <div id="trash-list" class="item-list"></div>
+        </section>
+
+        <!-- VIEW 5: SAVED CHATS (ADMIN ONLY) -->
+        <section id="view-saved-chats" class="panel hidden">
+          <div class="section-header">
+            <h2><span class="sym">&#9733;</span> Saved Chats (Admin Archive)</h2>
+          </div>
+          <div id="saved-chats-list" class="item-list"></div>
+        </section>
+      </main>
+
+      <!-- SIDEBAR: ONLINE USERS -->
+      <aside class="panel" style="align-self:start;">
+        <h3 style="font-size:1rem;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+          <span class="sym">&#9673;</span> Online Users (<span id="online-count">0</span>)
+        </h3>
+        <div id="online-users-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PLANT (ADMIN) -->
+  <div id="plant-form-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="section-header">
+        <h3 id="plant-modal-title">Add New Plant</h3>
+        <button id="close-plant-form-btn" class="icon-btn" type="button" title="Close">&#10005;</button>
+      </div>
+
+      <form id="plant-form" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="edit-plant-id" />
+
+        <div class="field">
+          <label for="plant-name">Plant Name</label>
+          <input id="plant-name" type="text" placeholder="e.g. Monstera Deliciosa" required />
+        </div>
+
+        <div class="field">
+          <label>Plant Photo (Paste Image Link OR Upload File)</label>
+          <input id="plant-photo-url" type="url" placeholder="https://example.com/plant.jpg" style="margin-bottom:6px;" />
+          <input id="plant-photo-file" type="file" accept="image/*" />
+          <img id="plant-photo-preview" class="hidden" style="margin-top:8px;max-height:140px;border:1px solid #111;border-radius:6px;" alt="Preview" />
+        </div>
+
+        <div class="field">
+          <label>Best Weather / Sunlight</label>
+          <div id="weather-selector" class="weather-grid">
+            <div class="weather-option selected" data-value="Full Sun" data-symbol="&#9728;">
+              <span class="sym">&#9728;</span>Full Sun
+            </div>
+            <div class="weather-option" data-value="Semi-Shade" data-symbol="&#9925;">
+              <span class="sym">&#9925;</span>Semi-Shade
+            </div>
+            <div class="weather-option" data-value="Full Shade" data-symbol="&#9729;">
+              <span class="sym">&#9729;</span>Full Shade
+            </div>
+            <div class="weather-option" data-value="Humid / Mist" data-symbol="&#9730;">
+              <span class="sym">&#9730;</span>Humid / Mist
+            </div>
+            <div class="weather-option" data-value="Cool / Hardy" data-symbol="&#10052;">
+              <span class="sym">&#10052;</span>Cool / Hardy
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="plant-water">Watering Schedule</label>
+          <input id="plant-water" type="text" placeholder="e.g. Every 3 days, keep soil lightly moist" required />
+        </div>
+
+        <div class="field">
+          <label for="plant-desc">Description &amp; Care Notes</label>
+          <textarea id="plant-desc" rows="3" placeholder="Soil type, growth habits, toxicity, or pruning tips..." required></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+          <button id="modal-delete-plant-btn" type="button" class="hidden" title="Move plant to Trash">
+            <span class="sym">&#10005;</span> Delete Plant
+          </button>
+          <button type="submit" class="primary" style="margin-left:auto;">Save Plant</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PLANT DETAIL VIEW -->
+  <div id="plant-detail-modal" class="modal-backdrop hidden">
+    <div class="modal-box detail-modal">
+      <div class="section-header">
+        <h2 id="detail-title">Plant Name</h2>
+        <button id="close-detail-btn" class="icon-btn" type="button" title="Close">&#10005;</button>
+      </div>
+      <div class="detail-layout">
+        <img id="detail-img" class="detail-img" src="" alt="Plant photo" />
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <strong>Best Weather:</strong>
+            <div id="detail-weather" class="meta-tag" style="margin-top:4px;"></div>
+          </div>
+          <div>
+            <strong>Water Schedule:</strong>
+            <p id="detail-water" style="margin-top:4px;font-size:0.95rem;"></p>
+          </div>
+          <div>
+            <strong>Description:</strong>
+            <p id="detail-desc" style="margin-top:4px;font-size:0.95rem;line-height:1.5;white-space:pre-wrap;"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE SDK & APP LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp,
+      getDocs,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // =========================================================
+    // 1. FIREBASE CONFIGURATION & INITIALIZATION
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzjncNp3nOCd7OEJtKgf3fUDLPmLGwahs",
+      authDomain: "gardenguide-3ce65.firebaseapp.com",
+      projectId: "gardenguide-3ce65",
+      storageBucket: "gardenguide-3ce65.firebasestorage.app",
+      messagingSenderId: "384851586867",
+      appId: "1:384851586867:web:182dcc4f4fd8e714b19846",
+      measurementId: "G-MQMHV2GJ7F"
+    };
+
+    const ADMIN_EMAILS = ["taiyaberman4@gmail.com"];
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // App State
+    let currentUser = null;
+    let isAdmin = false;
+    let addModeActive = false; // When true, card delete symbols hide; only edit symbol remains
+    let allPlants = [];
+    let allMessages = [];
+    let selectedWeather = { value: "Full Sun", symbol: "☀" };
+    let uploadedDataUrl = "";
+    let presenceInterval = null;
+
+    const REACTION_EMOJIS = ["❤️", "👍", "👎", "😢", "🌿", "😂"];
+    const FALLBACK_PLANT_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
+        <rect width="400" height="260" fill="#f2f2f2"/>
+        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#111" font-family="sans-serif" font-size="22">☘ GardenGuide Plant</text>
+      </svg>`
+    );
+
+    // DOM Helpers
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================
+    // 2. AUTHENTICATION & "SAVE LOGIN FOR NEXT TIME"
+    // =========================================================
+    let isRegisterMode = false;
+
+    $("tab-login").addEventListener("click", () => {
+      isRegisterMode = false;
+      $("tab-login").classList.add("active");
+      $("tab-register").classList.remove("active");
+      $("auth-submit-btn").textContent = "Log In";
+    });
+
+    $("tab-register").addEventListener("click", () => {
+      isRegisterMode = true;
+      $("tab-register").classList.add("active");
+      $("tab-login").classList.remove("active");
+      $("auth-submit-btn").textContent = "Create Account";
+    });
+
+    async function applyChosenPersistence() {
+      const remember = $("save-login-checkbox").checked;
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+    }
+
+    $("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("auth-error").classList.add("hidden");
+      const nameInput = $("auth-name").value.trim();
+      const email = $("auth-email").value.trim();
+      const password = $("auth-password").value;
+
+      try {
+        await applyChosenPersistence();
+        if (isRegisterMode) {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await updateProfile(cred.user, { displayName: nameInput || email.split("@")[0] });
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          if (nameInput && cred.user.displayName !== nameInput) {
+            await updateProfile(cred.user, { displayName: nameInput });
+          }
+        }
+      } catch (err) {
+        $("auth-error").textContent = err.message;
+        $("auth-error").classList.remove("hidden");
+      }
+    });
+
+    $("google-login-btn").addEventListener("click", async () => {
+      $("auth-error").classList.add("hidden");
+      const typedName = $("auth-name").value.trim();
+      try {
+        await applyChosenPersistence();
+        const provider = new GoogleAuthProvider();
+        const cred = await signInWithPopup(auth, provider);
+        if (typedName) {
+          await updateProfile(cred.user, { displayName: typedName });
+        }
+      } catch (err) {
+        $("auth-error").textContent = err.message;
+        $("auth-error").classList.remove("hidden");
+      }
+    });
+
+    $("logout-btn").addEventListener("click", async () => {
+      if (currentUser) {
+        await deleteDoc(doc(db, "presence", currentUser.uid)).catch(() => {});
+      }
+      if (presenceInterval) clearInterval(presenceInterval);
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      $("loading-screen").classList.add("hidden");
+      if (!user) {
+        currentUser = null;
+        isAdmin = false;
+        $("app-screen").classList.add("hidden");
+        $("auth-screen").classList.remove("hidden");
+        return;
+      }
+
+      currentUser = user;
+      isAdmin = ADMIN_EMAILS.map((e) => e.toLowerCase()).includes((user.email || "").toLowerCase());
+      const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Gardener");
+
+      $("current-user-name").textContent = displayName;
+      $("current-user-role").textContent = isAdmin ? "Admin" : "Member";
+
+      // Toggle Admin UI
+      $("open-add-plant-btn").classList.toggle("hidden", !isAdmin);
+      $("toggle-add-mode-btn").classList.toggle("hidden", !isAdmin);
+      $("nav-saved-chats").classList.toggle("hidden", !isAdmin);
+      $("empty-trash-btn").classList.toggle("hidden", !isAdmin);
+
+      $("auth-screen").classList.add("hidden");
+      $("app-screen").classList.remove("hidden");
+
+      startPresence(user, displayName, isAdmin);
+      initRealtimeListeners();
+    });
+
+    // =========================================================
+    // 3. LIVE ONLINE USERS PRESENCE
+    // =========================================================
+    function startPresence(user, displayName, adminFlag) {
+      const ref = doc(db, "presence", user.uid);
+      const beat = () =>
+        setDoc(ref, {
+          uid: user.uid,
+          name: displayName,
+          role: adminFlag ? "Admin" : "Member",
+          lastSeen: Date.now()
+        }, { merge: true });
+
+      beat();
+      if (presenceInterval) clearInterval(presenceInterval);
+      presenceInterval = setInterval(beat, 25000);
+      window.addEventListener("beforeunload", () => {
+        deleteDoc(ref).catch(() => {});
+      });
+    }
+
+    // =========================================================
+    // 4. NAVIGATION TABS
+    // =========================================================
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.view;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["plants", "notes", "chat", "trash", "saved-chats"].forEach((v) => {
+          $("view-" + v).classList.toggle("hidden", v !== target);
+        });
+      });
+    });
+
+    // =========================================================
+    // 5. PLANTS (ADMIN ADD/EDIT/DELETE + ADD MODE + SEARCH + DETAIL)
+    // =========================================================
+    $("toggle-add-mode-btn").addEventListener("click", () => {
+      addModeActive = !addModeActive;
+      $("toggle-add-mode-btn").innerHTML = `<span class="sym">&#43;</span> Add Mode: ${addModeActive ? "ON" : "OFF"}`;
+      renderPlants();
+    });
+
+    // Weather symbol picker
+    document.querySelectorAll(".weather-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll(".weather-option").forEach((o) => o.classList.remove("selected"));
+        opt.classList.add("selected");
+        selectedWeather = { value: opt.dataset.value, symbol: opt.dataset.symbol };
+      });
+    });
+
+    // Compress uploaded image in browser so it fits cleanly in Firestore
+    $("plant-photo-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          uploadedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          $("plant-photo-preview").src = uploadedDataUrl;
+          $("plant-photo-preview").classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function openPlantModal(plant = null) {
+      if (!isAdmin) return;
+      uploadedDataUrl = "";
+      $("plant-photo-file").value = "";
+      $("plant-photo-preview").classList.add("hidden");
+
+      if (plant) {
+        $("plant-modal-title").textContent = "Edit Plant";
+        $("edit-plant-id").value = plant.id;
+        $("plant-name").value = plant.name || "";
+        $("plant-photo-url").value = plant.photo && plant.photo.startsWith("http") ? plant.photo : "";
+        if (plant.photo) {
+          $("plant-photo-preview").src = plant.photo;
+          $("plant-photo-preview").classList.remove("hidden");
+          uploadedDataUrl = plant.photo;
+        }
+        $("plant-water").value = plant.water || "";
+        $("plant-desc").value = plant.description || "";
+        $("modal-delete-plant-btn").classList.remove("hidden");
+
+        document.querySelectorAll(".weather-option").forEach((o) => {
+          const match = o.dataset.value === plant.weather;
+          o.classList.toggle("selected", match);
+          if (match) selectedWeather = { value: o.dataset.value, symbol: o.dataset.symbol };
+        });
+      } else {
+        // Clicking 'Add' hides card delete symbols so only the neat edit symbol remains
+        addModeActive = true;
+        $("toggle-add-mode-btn").innerHTML = `<span class="sym">&#43;</span> Add Mode: ON`;
+        renderPlants();
+
+        $("plant-modal-title").textContent = "Add New Plant";
+        $("edit-plant-id").value = "";
+        $("plant-form").reset();
+        $("modal-delete-plant-btn").classList.add("hidden");
+        selectedWeather = { value: "Full Sun", symbol: "☀" };
+        document.querySelectorAll(".weather-option").forEach((o, i) => o.classList.toggle("selected", i === 0));
+      }
+
+      $("plant-form-modal").classList.remove("hidden");
+    }
+
+    $("open-add-plant-btn").addEventListener("click", () => openPlantModal(null));
+    $("close-plant-form-btn").addEventListener("click", () => $("plant-form-modal").classList.add("hidden"));
+    $("close-detail-btn").addEventListener("click", () => $("plant-detail-modal").classList.add("hidden"));
+
+    $("plant-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+
+      const id = $("edit-plant-id").value;
+      const urlVal = $("plant-photo-url").value.trim();
+      const photo = uploadedDataUrl || urlVal || FALLBACK_PLANT_IMG;
+
+      const payload = {
+        name: $("plant-name").value.trim(),
+        photo,
+        weather: selectedWeather.value,
+        weatherSymbol: selectedWeather.symbol,
+        water: $("plant-water").value.trim(),
+        description: $("plant-desc").value.trim(),
+        updatedAt: serverTimestamp()
+      };
+
+      if (id) {
+        await updateDoc(doc(db, "plants", id), payload);
+      } else {
+        payload.createdAt = serverTimestamp();
+        await addDoc(collection(db, "plants"), payload);
+      }
+
+      $("plant-form-modal").classList.add("hidden");
+    });
+
+    async function movePlantToTrash(plant) {
+      if (!isAdmin) return;
+      await addDoc(collection(db, "trash"), {
+        itemType: "Plant",
+        title: plant.name,
+        summary: `${plant.weather} • Water: ${plant.water}`,
+        originalData: plant,
+        deletedBy: currentUser.displayName || currentUser.email,
+        deletedAt: serverTimestamp()
+      });
+      await deleteDoc(doc(db, "plants", plant.id));
+    }
+
+    $("modal-delete-plant-btn").addEventListener("click", async () => {
+      const id = $("edit-plant-id").value;
+      const plant = allPlants.find((p) => p.id === id);
+      if (plant) {
+        await movePlantToTrash(plant);
+        $("plant-form-modal").classList.add("hidden");
+      }
+    });
+
+    function openPlantDetail(plant) {
+      $("detail-title").textContent = plant.name;
+      $("detail-img").src = plant.photo || FALLBACK_PLANT_IMG;
+      $("detail-weather").innerHTML = `<span class="sym">${plant.weatherSymbol || "☀"}</span> ${plant.weather}`;
+      $("detail-water").textContent = plant.water;
+      $("detail-desc").textContent = plant.description;
+      $("plant-detail-modal").classList.remove("hidden");
+    }
+
+    $("plant-search").addEventListener("input", renderPlants);
+
+    function renderPlants() {
+      const term = $("plant-search").value.trim().toLowerCase();
+      const filtered = allPlants.filter(
+        (p) =>
+          (p.name || "").toLowerCase().includes(term) ||
+          (p.weather || "").toLowerCase().includes(term) ||
+          (p.water || "").toLowerCase().includes(term) ||
+          (p.description || "").toLowerCase().includes(term)
+      );
+
+      const grid = $("plants-grid");
+      grid.innerHTML = "";
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No plants found.</div>`;
+        return;
+      }
+
+      filtered.forEach((plant) => {
+        const card = document.createElement("div");
+        card.className = "plant-card";
+
+        // Admin neat B&W symbol controls (Delete hides when Add Mode is active)
+        if (isAdmin) {
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.className = "icon-btn";
+          editBtn.title = "Edit plant";
+          editBtn.innerHTML = `<span class="sym">&#9998;</span>`;
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openPlantModal(plant);
+          });
+          actions.appendChild(editBtn);
+
+          if (!addModeActive) {
+            const delBtn = document.createElement("button");
+            delBtn.className = "icon-btn";
+            delBtn.title = "Delete plant";
+            delBtn.innerHTML = `<span class="sym">&#10005;</span>`;
+            delBtn.addEventListener("click", async (e) => {
+              e.stopPropagation();
+              await movePlantToTrash(plant);
+            });
+            actions.appendChild(delBtn);
+          }
+
+          card.appendChild(actions);
+        }
+
+        const img = document.createElement("img");
+        img.className = "plant-card-img";
+        img.src = plant.photo || FALLBACK_PLANT_IMG;
+        img.alt = plant.name;
+        img.onerror = () => { img.src = FALLBACK_PLANT_IMG; };
+        img.addEventListener("click", () => openPlantDetail(plant));
+
+        const body = document.createElement("div");
+        body.className = "plant-card-body";
+        body.addEventListener("click", () => openPlantDetail(plant));
+        body.innerHTML = `
+          <div class="plant-card-title">${escapeHtml(plant.name)}</div>
+          <div class="plant-meta-row">
+            <span class="meta-tag"><span class="sym">${plant.weatherSymbol || "☀"}</span> ${escapeHtml(plant.weather)}</span>
+            <span class="meta-tag"><span class="sym">&#9730;</span> ${escapeHtml(plant.water)}</span>
+          </div>
+          <div class="plant-card-desc">${escapeHtml(plant.description)}</div>
+        `;
+
+        card.appendChild(img);
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 6. NOTES SECTION
+    // =========================================================
+    $("note-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = $("note-title").value.trim();
+      const body = $("note-body").value.trim();
+      if (!title || !body) return;
+
+      await addDoc(collection(db, "notes"), {
+        title,
+        body,
+        authorName: currentUser.displayName || "Gardener",
+        authorUid: currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+
+      $("note-form").reset();
+    });
+
+    function renderNotes(notes) {
+      const container = $("notes-list");
+      container.innerHTML = "";
+      if (!notes.length) {
+        container.innerHTML = `<div class="empty-state">No notes yet. Add one above.</div>`;
+        return;
+      }
+
+      notes.forEach((note) => {
+        const row = document.createElement("div");
+        row.className = "list-card";
+        row.innerHTML = `
+          <div>
+            <strong>${escapeHtml(note.title)}</strong>
+            <div style="font-size:0.78rem;color:var(--muted);margin:2px 0 6px;">By ${escapeHtml(note.authorName || "Member")}</div>
+            <p style="font-size:0.92rem;white-space:pre-wrap;">${escapeHtml(note.body)}</p>
+          </div>
+        `;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "icon-btn";
+        delBtn.title = "Delete note";
+        delBtn.innerHTML = `<span class="sym">&#10005;</span>`;
+        delBtn.addEventListener("click", async () => {
+          await addDoc(collection(db, "trash"), {
+            itemType: "Note",
+            title: note.title,
+            summary: note.body,
+            originalData: note,
+            deletedBy: currentUser.displayName || "User",
+            deletedAt: serverTimestamp()
+          });
+          await deleteDoc(doc(db, "notes", note.id));
+        });
+
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    // =========================================================
+    // 7. LIVE CHAT, POP-UP EMOJI REACTIONS, SAVE & DELETE CHAT
+    // =========================================================
+    $("chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = $("chat-input").value.trim();
+      if (!text) return;
+
+      await addDoc(collection(db, "chatMessages"), {
+        text,
+        senderName: currentUser.displayName || "Gardener",
+        senderUid: currentUser.uid,
+        reactions: {},
+        createdAt: serverTimestamp()
+      });
+
+      $("chat-input").value = "";
+    });
+
+    async function toggleReaction(msg, emoji) {
+      const reactions = { ...(msg.reactions || {}) };
+      const users = new Set(reactions[emoji] || []);
+      if (users.has(currentUser.uid)) {
+        users.delete(currentUser.uid);
+      } else {
+        users.add(currentUser.uid);
+      }
+      reactions[emoji] = Array.from(users);
+      await updateDoc(doc(db, "chatMessages", msg.id), { reactions });
+    }
+
+    function renderChat() {
+      const box = $("chat-messages");
+      box.innerHTML = "";
+      if (!allMessages.length) {
+        box.innerHTML = `<div class="empty-state">No messages yet. Say hello!</div>`;
+        return;
+      }
+
+      allMessages.forEach((msg) => {
+        const el = document.createElement("div");
+        el.className = "chat-msg";
+
+        const timeStr = msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
+
+        el.innerHTML = `
+          <div class="chat-msg-head">
+            <span class="chat-sender">${escapeHtml(msg.senderName || "Gardener")}</span>
+            <span class="chat-time">${timeStr}</span>
+          </div>
+          <div class="chat-text">${escapeHtml(msg.text)}</div>
+        `;
+
+        const bar = document.createElement("div");
+        bar.className = "reaction-bar";
+
+        const reactions = msg.reactions || {};
+        Object.entries(reactions).forEach(([emoji, uids]) => {
+          if (uids && uids.length > 0) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "reaction-chip" + (uids.includes(currentUser.uid) ? " reacted" : "");
+            chip.innerHTML = `<span>${emoji}</span> <span>${uids.length}</span>`;
+            chip.addEventListener("click", () => toggleReaction(msg, emoji));
+            bar.appendChild(chip);
+          }
+        });
+
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "react-trigger";
+        trigger.title = "Quick react";
+        trigger.innerHTML = `<span class="sym">&#9786;</span> +`;
+
+        const popover = document.createElement("div");
+        popover.className = "emoji-popover hidden";
+        REACTION_EMOJIS.forEach((emoji) => {
+          const eBtn = document.createElement("button");
+          eBtn.type = "button";
+          eBtn.textContent = emoji;
+          eBtn.addEventListener("click", () => {
+            popover.classList.add("hidden");
+            toggleReaction(msg, emoji);
+          });
+          popover.appendChild(eBtn);
+        });
+
+        trigger.addEventListener("click", () => {
+          popover.classList.toggle("hidden");
+        });
+
+        bar.appendChild(trigger);
+        bar.appendChild(popover);
+        el.appendChild(bar);
+        box.appendChild(el);
+      });
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    $("save-chat-btn").addEventListener("click", async () => {
+      if (!allMessages.length) return;
+      const transcript = allMessages.map((m) => `${m.senderName}: ${m.text}`).join("\n");
+      await addDoc(collection(db, "savedChats"), {
+        savedBy: currentUser.displayName || "User",
+        messageCount: allMessages.length,
+        transcript,
+        savedAt: serverTimestamp()
+      });
+      alert("Chat transcript saved to Admin Saved Chats.");
+    });
+
+    $("delete-chat-btn").addEventListener("click", async () => {
+      if (!allMessages.length) return;
+      const transcript = allMessages.map((m) => `${m.senderName}: ${m.text}`).join("\n");
+      await addDoc(collection(db, "trash"), {
+        itemType: "Chat Log",
+        title: `Chat Session (${allMessages.length} messages)`,
+        summary: transcript,
+        deletedBy: currentUser.displayName || "User",
+        deletedAt: serverTimestamp()
+      });
+
+      const snap = await getDocs(collection(db, "chatMessages"));
+      const batch = writeBatch(db);
+      snap.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    });
+
+    // =========================================================
+    // 8. TRASH / HISTORY & ADMIN SAVED CHATS
+    // =========================================================
+    function renderTrash(items) {
+      const container = $("trash-list");
+      container.innerHTML = "";
+      if (!items.length) {
+        container.innerHTML = `<div class="empty-state">Trash / History is empty.</div>`;
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "list-card";
+        card.innerHTML = `
+          <div>
+            <span class="meta-tag" style="margin-bottom:6px;">${escapeHtml(item.itemType || "Item")}</span>
+            <div style="font-weight:700;">${escapeHtml(item.title || "Untitled")}</div>
+            <div style="font-size:0.85rem;color:#333;margin-top:4px;white-space:pre-wrap;">${escapeHtml(item.summary || "")}</div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:6px;">Deleted by ${escapeHtml(item.deletedBy || "Unknown")}</div>
+          </div>
+        `;
+
+        if (isAdmin) {
+          const btns = document.createElement("div");
+          btns.style.display = "flex";
+          btns.style.gap = "6px";
+
+          if (item.itemType === "Plant" || item.itemType === "Note") {
+            const restoreBtn = document.createElement("button");
+            restoreBtn.title = "Restore item";
+            restoreBtn.innerHTML = `<span class="sym">&#8634;</span> Restore`;
+            restoreBtn.addEventListener("click", async () => {
+              const targetCol = item.itemType === "Plant" ? "plants" : "notes";
+              const data = { ...(item.originalData || {}) };
+              delete data.id;
+              await addDoc(collection(db, targetCol), data);
+              await deleteDoc(doc(db, "trash", item.id));
+            });
+            btns.appendChild(restoreBtn);
+          }
+
+          const permDelBtn = document.createElement("button");
+          permDelBtn.className = "icon-btn";
+          permDelBtn.title = "Delete permanently";
+          permDelBtn.innerHTML = `<span class="sym">&#10005;</span>`;
+          permDelBtn.addEventListener("click", async () => {
+            await deleteDoc(doc(db, "trash", item.id));
+          });
+          btns.appendChild(permDelBtn);
+          card.appendChild(btns);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    $("empty-trash-btn").addEventListener("click", async () => {
+      if (!isAdmin) return;
+      const snap = await getDocs(collection(db, "trash"));
+      const batch = writeBatch(db);
+      snap.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    });
+
+    function renderSavedChats(chats) {
+      const container = $("saved-chats-list");
+      container.innerHTML = "";
+      if (!chats.length) {
+        container.innerHTML = `<div class="empty-state">No saved chats yet.</div>`;
+        return;
+      }
+
+      chats.forEach((chat) => {
+        const card = document.createElement("div");
+        card.className = "list-card";
+        card.innerHTML = `
+          <div style="width:100%;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <strong>Saved Chat (${chat.messageCount || 0} messages)</strong>
+              <span style="font-size:0.8rem;color:var(--muted);">Saved by ${escapeHtml(chat.savedBy || "Member")}</span>
+            </div>
+            <pre style="white-space:pre-wrap;font-size:0.86rem;background:var(--surface);padding:10px;border-radius:6px;border:1px solid #ccc;">${escapeHtml(chat.transcript || "")}</pre>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 9. REALTIME FIRESTORE LISTENERS
+    // =========================================================
+    let listenersStarted = false;
+    function initRealtimeListeners() {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      onSnapshot(query(collection(db, "plants"), orderBy("name")), (snap) => {
+        allPlants = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderPlants();
+      });
+
+      onSnapshot(query(collection(db, "notes"), orderBy("createdAt", "desc")), (snap) => {
+        renderNotes(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      });
+
+      onSnapshot(query(collection(db, "chatMessages"), orderBy("createdAt", "asc")), (snap) => {
+        allMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderChat();
+      });
+
+      onSnapshot(query(collection(db, "trash"), orderBy("deletedAt", "desc")), (snap) => {
+        renderTrash(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      });
+
+      onSnapshot(collection(db, "presence"), (snap) => {
+        const now = Date.now();
+        const active = snap.docs
+          .map((d) => d.data())
+          .filter((u) => now - (u.lastSeen || 0) < 65000);
+
+        $("online-count").textContent = active.length;
+        const list = $("online-users-list");
+        list.innerHTML = active
+          .map(
+            (u) => `
+            <div class="online-user-item">
+              <span><span class="online-dot"></span>${escapeHtml(u.name || "User")}</span>
+              <span class="role-badge">${escapeHtml(u.role || "Member")}</span>
+            </div>
+          `
+          )
+          .join("");
+      });
+
+      if (isAdmin) {
+        onSnapshot(query(collection(db, "savedChats"), orderBy("savedAt", "desc")), (snap) => {
+          renderSavedChats(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
